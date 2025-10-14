@@ -37,11 +37,11 @@
                         @method('PUT')
 
                         <div class="mb-3">
-                            <label for="nombre" class="form-label">Nombre de la Empresa *</label>
-                            <input type="text" class="form-control @error('nombre') is-invalid @enderror" id="nombre" name="nombre" value="{{ old('nombre', $empresa->nombre ?? '') }}" required>
-                            @error('nombre')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                            <label class="form-label">Nombre de la Empresa</label>
+                            <input type="text" class="form-control" value="{{ $empresa->nombre ?? 'Sin nombre asignado' }}" readonly>
+                            <small class="text-muted">El nombre de la empresa no se puede modificar.</small>
+                            <!-- Campo oculto para mantener el nombre actual -->
+                            <input type="hidden" name="nombre" value="{{ $empresa->nombre ?? '' }}">
                         </div>
 
                         <div class="mb-3" id="logo">

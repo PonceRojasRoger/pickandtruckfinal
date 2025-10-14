@@ -26,8 +26,7 @@ class User extends Authenticatable
         'password',
         'estado',
         'role',
-        'name_changed',
-        'name_changed_at',
+        'last_name_change',
     ];
     
     /**
@@ -73,9 +72,33 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'verified' => 'boolean',
-            'name_changed' => 'boolean',
-            'name_changed_at' => 'datetime',
+            'last_name_change' => 'datetime',
         ];
+    }
+
+    /**
+     * Verificar si puede cambiar el nombre (cada 30 días)
+     */
+    public function canChangeName(): bool
+    {
+        if (!$this->last_name_change) {
+            return true; // Primera vez, puede cambiar
+        }
+        
+        return $this->last_name_change->diffInDays(now()) >= 30;
+    }
+
+    /**
+     * Días restantes para poder cambiar el nombre
+     */
+    public function daysUntilNameChange(): int
+    {
+        if (!$this->last_name_change) {
+            return 0; // Puede cambiar ahora
+        }
+        
+        $daysPassed = $this->last_name_change->diffInDays(now());
+        return max(0, 30 - $daysPassed);
     }
 
     /**

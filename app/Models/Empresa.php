@@ -18,10 +18,6 @@ class Empresa extends Model
     protected $fillable = [
         'user_id',
         'nombre',
-        'nombre_anterior',
-        'nombre_changed',
-        'nombre_changed_at',
-        'allows_user_name_change',
         'logo',
         'descripcion',
         'telefono',
@@ -31,9 +27,6 @@ class Empresa extends Model
     ];
     
     protected $casts = [
-        'nombre_changed' => 'boolean',
-        'nombre_changed_at' => 'datetime',
-        'allows_user_name_change' => 'boolean',
         'verificada' => 'boolean',
     ];
 

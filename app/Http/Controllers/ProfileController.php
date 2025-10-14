@@ -43,19 +43,9 @@ class ProfileController extends Controller
             $user->email_verified_at = null;
         }
         
-        // Manejar el cambio de nombre
+        // Manejar el cambio de nombre (cada 30 días)
         if ($user->isDirty('name')) {
-            if (!$user->name_changed) {
-                // Primera vez cambiando el nombre
-                $user->name_changed = true;
-                $user->name_changed_at = now();
-            } elseif ($user->empresa && $user->empresa->allows_user_name_change) {
-                // Permitido cambiar porque la empresa cambió su nombre
-                $user->name_changed_at = now(); // Actualizar fecha del último cambio
-                
-                // Resetear el permiso de la empresa para futuros cambios
-                $user->empresa->update(['allows_user_name_change' => false]);
-            }
+            $user->last_name_change = now();
         }
 
         $user->save();

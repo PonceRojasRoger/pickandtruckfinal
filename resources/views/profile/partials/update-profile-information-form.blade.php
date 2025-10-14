@@ -21,51 +21,44 @@
             <label for="name" class="form-label">{{ __('Nombre') }}</label>
             
             @php
-                $nameChanged = $user->name_changed ?? false;
-                $empresa = $user->empresa ?? null;
-                $allowsChange = $empresa ? ($empresa->allows_user_name_change ?? false) : false;
-                $isReadonly = $nameChanged && !$allowsChange;
-                $borderClass = $nameChanged 
-                    ? ($allowsChange ? 'border-success' : 'border-warning')
-                    : 'border-info';
+                $canChange = $user->canChangeName();
+                $daysRemaining = $user->daysUntilNameChange();
+                $lastChange = $user->last_name_change;
+                $borderClass = $canChange ? 'border-success' : 'border-warning';
             @endphp
             
-            @if($nameChanged)
-                @if($allowsChange)
-                    <div class="alert alert-success mt-2 mb-2" role="alert">
-                        <i class="fas fa-check-circle me-2"></i>
-                        <strong>¡Buenas noticias!</strong> Como tu empresa cambió de nombre recientemente, puedes cambiar tu nombre una vez más.
-                    </div>
-                @else
-                    <div class="alert alert-warning mt-2 mb-2" role="alert">
-                        <i class="fas fa-exclamation-triangle me-2"></i>
-                        <strong>Atención:</strong> Ya has cambiado tu nombre una vez
-                        @if($user->name_changed_at) 
-                            el {{ $user->name_changed_at->format('d/m/Y') }}
-                        @endif. 
-                        Solo puedes cambiar tu nombre nuevamente si tu empresa cambia su nombre.
-                    </div>
-                @endif
+            @if($canChange)
+                <div class="alert alert-success mt-2 mb-2" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <strong>✅ Puedes cambiar tu nombre</strong>
+                    @if($lastChange)
+                        <br><small>Último cambio: {{ $lastChange->format('d/m/Y') }} (hace {{ $lastChange->diffForHumans() }})</small>
+                    @else
+                        <br><small>Es la primera vez que cambias tu nombre.</small>
+                    @endif
+                </div>
             @else
-                <div class="alert alert-info mt-2 mb-2" role="alert">
-                    <i class="fas fa-info-circle me-2"></i>
-                    <strong>Información:</strong> Solo puedes cambiar tu nombre una vez. Elige cuidadosamente.
+                <div class="alert alert-warning mt-2 mb-2" role="alert">
+                    <i class="fas fa-clock me-2"></i>
+                    <strong>⏳ Debes esperar para cambiar tu nombre</strong>
+                    <br>Último cambio: {{ $lastChange->format('d/m/Y H:i') }} ({{ $lastChange->diffForHumans() }})
+                    <br><strong>Podrás cambiar nuevamente en: {{ $daysRemaining }} día{{ $daysRemaining != 1 ? 's' : '' }}</strong>
                 </div>
             @endif
             
             <input id="name" name="name" type="text" 
                 class="form-control bg-white text-dark {{ $borderClass }}" 
                 value="{{ old('name', $user->name) }}" required autofocus autocomplete="name" 
-                @if($isReadonly) readonly title="Ya has cambiado tu nombre. Para cambiarlo nuevamente, la empresa debe cambiar su nombre primero." @endif />
+                @if(!$canChange) readonly title="Debes esperar {{ $daysRemaining }} días para cambiar tu nombre nuevamente." @endif />
             
             @error('name')
                 <div class="text-danger mt-2">{{ $message }}</div>
             @enderror
             
-            @if($nameChanged && !$allowsChange)
+            @if(!$canChange)
                 <small class="text-muted mt-1 d-block">
                     <i class="fas fa-info-circle me-1"></i>
-                    Para habilitar la edición, ve a <a href="{{ route('empresas.edit') }}" class="text-primary">Gestionar Empresa</a> y cambia el nombre de la empresa.
+                    Los nombres se pueden cambiar cada 30 días. Próximo cambio disponible: <strong>{{ $lastChange->addDays(30)->format('d/m/Y') }}</strong>
                 </small>
             @endif
         </div>
@@ -111,22 +104,15 @@
     </form>
 </section>
 
-@if($nameChanged && !$allowsChange)
+@if(!$canChange)
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const nameInput = document.getElementById('name');
     
-    // Agregar tooltip informativo en hover
-    nameInput.addEventListener('mouseenter', function() {
-        if (this.hasAttribute('readonly')) {
-            this.title = 'Para cambiar tu nombre nuevamente, ve a "Gestionar Empresa" y cambia el nombre de la empresa primero.';
-        }
-    });
-    
-    // Mostrar mensaje informativo al hacer clic
-    nameInput.addEventListener('click', function(e) {
-        if (this.hasAttribute('readonly')) {
+    if (nameInput && nameInput.hasAttribute('readonly')) {
+        // Mostrar mensaje informativo al hacer clic
+        nameInput.addEventListener('click', function(e) {
             e.preventDefault();
             
             // Crear o actualizar mensaje temporal
@@ -137,17 +123,26 @@ document.addEventListener('DOMContentLoaded', function() {
             
             const alertDiv = document.createElement('div');
             alertDiv.className = 'alert alert-info mt-2 small temp-alert';
-            alertDiv.innerHTML = '<i class="fas fa-info-circle me-1"></i> Para cambiar tu nombre, primero ve a <a href="{{ route("empresas.edit") }}" class="alert-link">Gestionar Empresa</a> y cambia el nombre de la empresa.';
+            alertDiv.innerHTML = '<i class="fas fa-clock me-1"></i> Debes esperar {{ $daysRemaining }} día{{ $daysRemaining != 1 ? "s" : "" }} más para cambiar tu nombre. Los cambios están permitidos cada 30 días.';
             this.parentNode.insertBefore(alertDiv, this.nextSibling);
             
-            // Remover el mensaje después de 5 segundos
+            // Remover el mensaje después de 4 segundos
             setTimeout(() => {
                 if (alertDiv.parentNode) {
                     alertDiv.remove();
                 }
-            }, 5000);
-        }
-    });
+            }, 4000);
+        });
+        
+        // Agregar efecto visual en hover
+        nameInput.addEventListener('mouseenter', function() {
+            this.style.cursor = 'not-allowed';
+        });
+        
+        nameInput.addEventListener('mouseleave', function() {
+            this.style.cursor = 'default';
+        });
+    }
 });
 </script>
 @endpush
