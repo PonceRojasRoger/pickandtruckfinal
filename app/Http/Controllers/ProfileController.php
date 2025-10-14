@@ -34,13 +34,31 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
+        $originalName = $user->name;
+        
+        $user->fill($request->validated());
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+        }
+        
+        // Manejar el cambio de nombre
+        if ($user->isDirty('name')) {
+            if (!$user->name_changed) {
+                // Primera vez cambiando el nombre
+                $user->name_changed = true;
+                $user->name_changed_at = now();
+            } elseif ($user->empresa && $user->empresa->allows_user_name_change) {
+                // Permitido cambiar porque la empresa cambió su nombre
+                $user->name_changed_at = now(); // Actualizar fecha del último cambio
+                
+                // Resetear el permiso de la empresa para futuros cambios
+                $user->empresa->update(['allows_user_name_change' => false]);
+            }
         }
 
-        $request->user()->save();
+        $user->save();
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }

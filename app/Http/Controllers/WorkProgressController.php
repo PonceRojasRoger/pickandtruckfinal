@@ -146,6 +146,7 @@ class WorkProgressController extends Controller
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => true,
+                    'message' => $notificationMessage,
                     'bid' => $bid->fresh()
                 ]);
             }

@@ -434,14 +434,35 @@ window.ChatHandler = class ChatHandler {
         // Limpiar notificaciones existentes
         this.notificationContainer.innerHTML = '';
 
+        // Normalizar el mensaje para evitar [object Object]
+        let messageText = '';
+        if (message === undefined || message === null) {
+            messageText = '';
+        } else if (typeof message === 'object') {
+            if (message.message) messageText = String(message.message);
+            else if (message.msg) messageText = String(message.msg);
+            else if (message.text) messageText = String(message.text);
+            else messageText = JSON.stringify(message);
+        } else {
+            messageText = String(message);
+        }
+
         // Crear elemento de notificación
         const notification = document.createElement('div');
         notification.className = `alert alert-${type} alert-dismissible fade show mb-3`;
         notification.role = 'alert';
-        notification.innerHTML = `
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-        `;
+
+        const contentSpan = document.createElement('span');
+        contentSpan.textContent = messageText;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'btn-close';
+        closeBtn.setAttribute('data-bs-dismiss', 'alert');
+        closeBtn.setAttribute('aria-label', 'Cerrar');
+
+        notification.appendChild(contentSpan);
+        notification.appendChild(closeBtn);
 
         this.notificationContainer.appendChild(notification);
 

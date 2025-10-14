@@ -110,9 +110,8 @@ window.BidStatusUpdater = class BidStatusUpdater {
             this.channel.listen('.BidStatusUpdated', (data) => {
                 if (data.bid) {
                     this.updateBidUI(data.bid);
-                    if (data.message) {
-                        this.showNotification(data.message, 'info');
-                    }
+                    // No mostrar notificación aquí para evitar duplicados
+                    // La notificación se muestra en la respuesta AJAX
                 }
             });
             
@@ -235,24 +234,46 @@ window.BidStatusUpdater = class BidStatusUpdater {
     
     showNotification(message, type = 'info') {
         let notificationContainer = document.querySelector('.notification-container');
-        
+
         if (!notificationContainer) {
             notificationContainer = document.createElement('div');
             notificationContainer.className = 'notification-container position-fixed top-0 end-0 p-3';
             notificationContainer.style.zIndex = '1100';
             document.body.appendChild(notificationContainer);
         }
-        
+
         const notification = document.createElement('div');
         notification.className = `alert alert-${type} alert-dismissible fade show`;
         notification.role = 'alert';
-        notification.innerHTML = `
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-        `;
-        
+
+        // Normalizar el mensaje para evitar que se muestre "[object Object]"
+        let messageText = '';
+        if (message === undefined || message === null) {
+            messageText = '';
+        } else if (typeof message === 'object') {
+            // Preferir propiedades comunes si vienen en un objeto
+            if (message.message) messageText = String(message.message);
+            else if (message.msg) messageText = String(message.msg);
+            else if (message.text) messageText = String(message.text);
+            else messageText = JSON.stringify(message);
+        } else {
+            messageText = String(message);
+        }
+
+        const contentSpan = document.createElement('span');
+        contentSpan.textContent = messageText;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'btn-close';
+        closeBtn.setAttribute('data-bs-dismiss', 'alert');
+        closeBtn.setAttribute('aria-label', 'Cerrar');
+
+        notification.appendChild(contentSpan);
+        notification.appendChild(closeBtn);
+
         notificationContainer.appendChild(notification);
-        
+
         setTimeout(() => {
             notification.classList.remove('show');
             setTimeout(() => notification.remove(), 150);

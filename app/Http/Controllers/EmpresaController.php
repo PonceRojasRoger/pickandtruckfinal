@@ -130,15 +130,34 @@ class EmpresaController extends Controller
         // Actualizar o crear la empresa
         try {
             if ($user->empresa) {
-                $user->empresa->update($validatedData);
+                $empresa = $user->empresa;
+                $nombreAnterior = $empresa->nombre;
+                
+                // Verificar si el nombre cambió
+                if (isset($validatedData['nombre']) && $validatedData['nombre'] !== $nombreAnterior) {
+                    $validatedData['nombre_anterior'] = $nombreAnterior;
+                    $validatedData['nombre_changed'] = true;
+                    $validatedData['nombre_changed_at'] = now();
+                    $validatedData['allows_user_name_change'] = true; // Permitir al usuario cambiar su nombre
+                }
+                
+                $empresa->update($validatedData);
                 Log::info("Empresa actualizada para el usuario: {$user->id}");
+                
+                // Si cambió el nombre de la empresa, notificar al usuario
+                if (isset($validatedData['allows_user_name_change'])) {
+                    $successMessage = 'Información de la empresa actualizada correctamente. Como cambiaste el nombre de la empresa, ahora puedes cambiar tu nombre de usuario también si lo deseas.';
+                } else {
+                    $successMessage = 'Información de la empresa actualizada correctamente.';
+                }
             } else {
                 $validatedData['user_id'] = $user->id;
                 $empresa = Empresa::create($validatedData);
                 Log::info("Empresa creada para el usuario: {$user->id}");
+                $successMessage = 'Información de la empresa creada correctamente.';
             }
             
-            return redirect()->route('empresas.show')->with('success', 'Información de la empresa actualizada correctamente.');
+            return redirect()->route('empresas.show')->with('success', $successMessage);
         } catch (\Exception $e) {
             Log::error("Error al guardar empresa: " . $e->getMessage());
             return back()->with('error', 'Error al guardar la información: ' . $e->getMessage());

@@ -60,10 +60,7 @@ class BidStatusUpdated implements ShouldBroadcastNow
                 'user_id' => $this->bid->user_id,
                 'bideable_user_id' => $this->bid->bideable ? $this->bid->bideable->user_id : null,
             ],
-            'message' => [
-                'content' => $this->message,
-                'is_system' => true
-            ]
+            'message' => $this->message
         ];
     }
     

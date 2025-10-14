@@ -26,6 +26,8 @@ class User extends Authenticatable
         'password',
         'estado',
         'role',
+        'name_changed',
+        'name_changed_at',
     ];
     
     /**
@@ -71,6 +73,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'verified' => 'boolean',
+            'name_changed' => 'boolean',
+            'name_changed_at' => 'datetime',
         ];
     }
 
